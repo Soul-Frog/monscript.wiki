@@ -8,7 +8,7 @@ Main has a list of scenes in a child node called Scene. Right now, there is an O
 Only one scene is active at a time. Main removes the other scene from the 'scene tree', which means it does not receive any updates or draw to the screen, and stores it in a variable so it can be added back to the scene tree at a later time. 
 
 You can see Main remove the battle scene from the scene tree here at the start of program execution:
-```
+```GDScript
 func _ready():
 	$Scenes.remove_child(battle_scene)
 	state = State.OVERWORLD
