@@ -55,3 +55,38 @@ func handle_battle_results(battle_end_condition):
 	
 	print("TODO - HANDLE ESCAPE FROM BATTLE")
 ```
+
+As you can see, Area doesn't really do anything by itself, except wait for signals from OverworldEncounters. 
+
+The Player node is extremely simple. It represents a Player on the Overworld, and does NOT contain data such as what the player's team of mons is or other game data (that data is stored globally in autoload singletons, which I'll discuss later). It's strictly a representation of the player character in the Overworld. 
+
+![image](https://user-images.githubusercontent.com/5073877/236104417-ba0a0dca-40af-4d4c-93fd-4601c97e2ae6.png)
+
+```GDScript
+extends CharacterBody2D
+
+@export var speed = 200
+
+func _ready():
+	assert(speed > 0)
+
+func update_velocity(_delta):
+	var input_direction = Input.get_vector("left", "right", "up", "down")
+	velocity = speed * input_direction
+
+func _physics_process(delta):
+	update_velocity(delta)
+	move_and_slide()
+
+```
+
+In the editor, certain collision layer/masks are set for the player: 
+
+![image](https://user-images.githubusercontent.com/5073877/236104457-aa14b0fc-891c-4b84-aa26-e913f572b94b.png)
+
+1 = player
+2 = overworld encounter
+3 = world terrain (for example, impassible/solid tiles)
+
+Layer means "What am I?" So 1 is active here because the Player is, well, a Player.
+Mask means "What do I collide with?" So 3 is active here because the Player should collide (and therefore be stopped by) overworld terrain. 
