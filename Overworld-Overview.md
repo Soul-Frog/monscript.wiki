@@ -270,7 +270,8 @@ func _randomize_wander_target():
 		$DebugTool.add_line(line_start4, line_end4, Color.GREEN)
 		$DebugTool.add_point(target, Color.BLUE)
 
-	assert(success, "Couldn't find a valid path - check your maximum and minimum wander range")```
+	assert(success, "Couldn't find a valid path - check your maximum and minimum wander range")
+```
 
 Ok holy shit that's a lot of code wow. It's not all very important though. Basically, from each corner of our collision rectangle, perform a raycast towr. If none of these raycasts collide with terrain, we know that this path is clear and can start moving. Try this 1000 times until we find a valid path. DebugTool draws these raycasts visually to the screen for debugging:
 
