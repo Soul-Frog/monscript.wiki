@@ -18,7 +18,7 @@ Main is in charge is switching the active scene and, later, handling transitions
 
 The Overworld scene may, at any time, signal that a battle has started. Main receives this signal and performs the necessary setup and scene switching to move to the battle scene: 
 
-```
+```GDScript
 func _on_battle_started(computer_encounter_team):
 	state = State.BATTLE
 	battle_scene.setup_battle(PlayerData.team, computer_encounter_team);
