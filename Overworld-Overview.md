@@ -84,9 +84,15 @@ In the editor, certain collision layer/masks are set for the player:
 
 ![image](https://user-images.githubusercontent.com/5073877/236104457-aa14b0fc-891c-4b84-aa26-e913f572b94b.png)
 
-1 = player
-2 = overworld encounter
-3 = world terrain (for example, impassible/solid tiles)
+* 1 = player
+* 2 = overworld encounter
+* 3 = world terrain (for example, impassible/solid tiles)
 
 Layer means "What am I?" So 1 is active here because the Player is, well, a Player.
 Mask means "What do I collide with?" So 3 is active here because the Player should collide (and therefore be stopped by) overworld terrain. 
+
+If we jump over to an OverworldEncounter node, you'll see the collisions are: 
+
+![image](https://user-images.githubusercontent.com/5073877/236104650-ee11318c-e7cd-411a-a91e-0133178de69c.png)
+
+So as expected, "What am I?" = an overworld encounter; "What do I collide with?" = world terrain.
