@@ -30,7 +30,7 @@ func _on_battle_started(computer_encounter_team):
 
 And after the battle ends, the Battle scene will signal that the battle ended. Main receives this signal, does some cleanup, and switches back to the Overworld scene: 
 
-```
+```GDScript
 func _on_battle_ended(battle_result):
 	assert(battle_result.end_condition != Global.BattleEndCondition.NONE, "End condition was not set before battle ended.")
 	assert(state == State.BATTLE)
