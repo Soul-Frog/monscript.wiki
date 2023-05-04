@@ -130,3 +130,34 @@ It changes the Sprite, and adds these two hitbox shapes:
 ![image](https://user-images.githubusercontent.com/5073877/236105690-4717a943-a37e-464c-b68e-048ffb633aa7.png)
 
 (OverworldEncounter has quite a lot of assertions to catch mistakes if you forget to add one of these when creating a new inherited scene, so nothing bad will happen if you forget - you'll just get a nice assertion reminder to fix that.)
+
+Why am I doing it this way? Because this makes it easy to add new OverworldEncounters visually using the Godot editor - remember that different OverworldEncounters likely need different AnimatedSprites and hitboxes, which would be a big pain to set up entirely in code. This way, you just create a new inherited scene, then just update the sprite and collision shapes in the editor. Then you can drag the newly created scene directly into an Area you're building to place an encounter at a specific position. 
+
+When you do create a new OverworldEncounter, there are a number of properties you can tweak: 
+
+![image](https://user-images.githubusercontent.com/5073877/236105985-7f06a43b-ca56-471c-9fb0-c4b8c8d80e60.png)
+
+To add things to the Inspector in the editor like this from code, use @export:
+
+```GDScript
+# the mons in this battle composition
+@export_group("Mons")
+@export var mon1Type = MonData.MonType.NONE
+@export var mon1Level = 0
+@export var mon2Type = MonData.MonType.NONE
+@export var mon2Level = 0
+@export var mon3Type = MonData.MonType.NONE
+@export var mon3Level = 0
+@export var mon4Type = MonData.MonType.NONE
+@export var mon4Level = 0
+
+@export_group("Overworld Movement")
+# mon's speed while moving
+@export var speed = 100
+# how far the mon is allowed to wander when moving
+@export var min_wander_range = 50
+@export var max_wander_range = 150
+# time the mon is stationary before attempting to move
+@export var min_time_between_movement = 0
+@export var max_time_between_movement = 0.2
+```
