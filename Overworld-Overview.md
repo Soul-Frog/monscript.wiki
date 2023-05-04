@@ -11,7 +11,22 @@ As you can see, the Overworld contains an Area node. In the final game, when the
 
 In the future, the Overworld.gd script will be responsible for handling transitions between Areas of the Overworld. Right now, it mostly just serves as a middleman, passing signals from Main down to Area (when handling battle results) and passing signals from Area back up to Main (for initiating a new battle).
 
-![image](https://user-images.githubusercontent.com/5073877/236102406-f2f1d370-af5f-4e63-bda4-13affeff4146.png)
+```GDScript
+extends Node2D
 
+signal battle_started
+
+@onready var current_area = $Area
+
+func _on_area_collided_with_encounter(overworld_encounter_mons):
+	emit_signal("battle_started", overworld_encounter_mons)
+
+func handle_battle_results(battle_end_condition):
+	assert(battle_end_condition != Global.BattleEndCondition.NONE, "Battle end condition was not set.")
+	
+	current_area.handle_battle_results(battle_end_condition)
+	
+	print("TODO - HANDLE BATTLE LOSS")
+```
 
 
