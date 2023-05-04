@@ -2,6 +2,9 @@ Structure of the Overworld scene:
 
 ![image](https://user-images.githubusercontent.com/5073877/236101398-3807d188-790d-4882-be3a-84910ef31664.png)
 
+![image](https://user-images.githubusercontent.com/5073877/236104962-bd3f5e7c-2986-4d56-bbb1-7a9fcf7e9b68.png)
+
+
 The Overworld contains an Area.
 An Area contains a set of Tiles, a Player, and any number of OverworldEncounters. StaticBody2D is an arbitrarily sized solid block I was testing; similar setups can be used to create, for example, impassible scenery objects like rocks and trees. An OverworldEncounter is a mon on the overworld which represents a team of mons in battle.
 
@@ -100,8 +103,30 @@ If we jump over to an OverworldEncounter node, you'll see the collisions are:
 
 So as expected, "What am I?" = an overworld encounter; "What do I collide with?" = world terrain.
 
-### OverworldMon
+### OverworldEncounters
 
-OverworldMon is a bit more complex: 
+OverworldEncountersis a bit more complex: 
 
-![image](https://user-images.githubusercontent.com/5073877/236104790-507629d0-c878-42e5-9ccf-61d8ccd1373a.png)
+![image](https://user-images.githubusercontent.com/5073877/236105035-a2aea89c-7fc0-4374-b0b6-388412ed3549.png)
+
+An OverworldEncounter contains a...
+* Sprite - which can later be easily swapped for an AnimatedSprite
+* MovementTimer - right now, OverworldEncounters wander, stop for a certain period, then wander again, infinitely - the timer is used to track how long we have been moving or stopped - more advanced behaviors will be added later
+* CollisionHitbox - which is used to determine collision with terrain
+* BattleStartHitbox - which is smaller and used to determine collision with the player that starts a battle
+* DebugTool - anoptional debugging utility that adds functions allowing the programmer to, among other things, draw lines and dots to the screen for debugging purposes. Here is the Overworld Encounter drawing its pathing raycasts to the screen:
+
+![image](https://user-images.githubusercontent.com/5073877/236105278-6fbaa43e-3039-4ffd-af83-15f3d68e84e6.png)
+
+Note the 'errors' on the CollisionHitbox and CollisionShape2D. OverworldEncounter is meant to be an 'abstract Node' - you should never be adding it to scenes directly. Instead, you should make a node which inherits from it, then update the Sprite, CollisionHitbox, and CollisionShape2D of this newly created node to be what you want. 
+
+For example, the magnetfrog.tscn scene in overworld/mons inherits from OverworldEncounter: 
+![image](https://user-images.githubusercontent.com/5073877/236105516-d381eb3d-9d48-4074-8fd1-2c60ae488eba.png)
+
+It changes the Sprite, and adds these two hitbox shapes: 
+
+![image](https://user-images.githubusercontent.com/5073877/236105546-b87def31-4ca9-4f61-a54f-43b3037eb535.png)
+![image](https://user-images.githubusercontent.com/5073877/236105567-d19145af-d1fa-433a-b494-16ff73dfe125.png)
+![image](https://user-images.githubusercontent.com/5073877/236105690-4717a943-a37e-464c-b68e-048ffb633aa7.png)
+
+(OverworldEncounter has quite a lot of assertions to catch mistakes if you forget to add one of these when creating a new inherited scene, so nothing bad will happen if you forget - you'll just get a nice assertion reminder to fix that.)
