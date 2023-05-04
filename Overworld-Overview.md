@@ -105,7 +105,7 @@ So as expected, "What am I?" = an overworld encounter; "What do I collide with?"
 
 ### OverworldEncounters
 
-OverworldEncountersis a bit more complex: 
+OverworldEncounters is a bit more complex: 
 
 ![image](https://user-images.githubusercontent.com/5073877/236105035-a2aea89c-7fc0-4374-b0b6-388412ed3549.png)
 
@@ -161,3 +161,124 @@ To add things to the Inspector in the editor like this from code, use @export:
 @export var min_time_between_movement = 0
 @export var max_time_between_movement = 0.2
 ```
+
+You can set what mons will appear when you start a battle against this encounter entirely from the editor. In the future I'll add support for choosing what scripts they use in battle too. For now, you can set the species and level of the enemy team here. You can set some parameters on the movement of this OverworldEncounter, which also needs to be expanded upon in the future.
+
+You can see the code which creates this battle team here in the constructor:
+
+```GDScript
+	# create mons for battle formation
+	mons.append(MonData.createMon(mon1Type, mon1Level))
+	if mon2Type != MonData.MonType.NONE:
+		mons.append(MonData.createMon(mon2Type, mon2Level))
+	if mon3Type != MonData.MonType.NONE:
+		mons.append(MonData.createMon(mon3Type, mon3Level))	
+	if mon4Type != MonData.MonType.NONE:
+		mons.append(MonData.createMon(mon4Type, mon4Level))
+	assert(not mons.is_empty(), "All mons are None!")
+```
+
+When the BattleStartHitbox collides with a player, it emits a signal which the OverworldEncounter is connected to; which causes OverworldEncounter to signal (to the connected Area) that a battle should be started. Note that OverworldEncounter passes itself as a parameter up to Area along with the signal:
+
+```GDScript
+func _on_battle_start_hitbox_body_entered(_body):
+	emit_signal("collided_with_player", self)
+```
+
+Do you remember the discussion on collision layers/masks? Here is the setup for the BattleStartHitbox:
+
+![image](https://user-images.githubusercontent.com/5073877/236106835-deefd0dd-3cd8-4c80-bb90-93159559a5c3.png)
+
+It itself is nothing, but it looks for collisions with layer 1 - which is the player. 
+
+Most of the rest of the class is dedicated to the random wandering behavior. At the start, we're idle:
+
+```GDScript
+func _start_idling():
+	state = IDLE
+	velocity = Vector2.ZERO
+	movementTimer.wait_time = Global.RNG.randf_range(min_time_between_movement, max_time_between_movement)
+	movementTimer.start()
+```
+
+When the timer goes off, we look for a place to move to:
+
+```GDScript
+func _randomize_wander_target():
+	var success = false
+	var attempts = 0
+	while not success and attempts <= 1000: # try 1000 times to find a valid movement
+		attempts += 1
+		
+		# choose a random nearby point
+		# generate a value within the set [-max_wander, -min_wander]U(min_wander, max_wander) for both x and y
+		var x_movement = Global.RNG.randi_range(min_wander_range, max_wander_range) * (1 if Global.RNG.randi_range(0, 1) else -1)
+		var y_movement = Global.RNG.randi_range(min_wander_range, max_wander_range) * (1 if Global.RNG.randi_range(0, 1) else -1)
+		var movement = Vector2(x_movement, y_movement)
+		var trial_target = position + movement
+		
+		# create a raycast from each corner of the rectangle; if none collide, movement is safe
+		var col_mask = 0b100 # 0b100 is a collision mask representing only the world collisions
+		var x_offset = $CollisionHitbox.shape.size.x / 2.0
+		var y_offset = $CollisionHitbox.shape.size.y / 2.0
+		var top_left_offset = Vector2(-x_offset, -y_offset)
+		var top_right_offset = Vector2(x_offset, -y_offset)
+		var bottom_left_offset = Vector2(-x_offset, y_offset)
+		var bottom_right_offset = Vector2(x_offset, y_offset)
+		var line_start = position + top_left_offset
+		var line_end = trial_target + top_left_offset
+		var line_start2 = position + top_right_offset
+		var line_end2 = trial_target + top_right_offset
+		var line_start3 = position + bottom_right_offset
+		var line_end3 = trial_target + bottom_right_offset
+		var line_start4 = position + bottom_left_offset
+		var line_end4 = trial_target + bottom_left_offset
+		var query_topleft = PhysicsRayQueryParameters2D.create(line_start, line_end, col_mask)
+		var query_topright = PhysicsRayQueryParameters2D.create(line_start2, line_end2, col_mask)
+		var query_bottomleft = PhysicsRayQueryParameters2D.create(line_start3, line_end3, col_mask)
+		var query_bottomright = PhysicsRayQueryParameters2D.create(line_start4, line_end4, col_mask)
+		
+		var result_topleft = get_world_2d().direct_space_state.intersect_ray(query_topleft)
+		if result_topleft:
+			continue
+		
+		var result_topright = get_world_2d().direct_space_state.intersect_ray(query_topright)
+		if result_topright:
+			continue
+			
+		var result_bottomleft = get_world_2d().direct_space_state.intersect_ray(query_bottomleft)
+		if result_bottomleft:
+			continue
+			
+		var result_bottomright = get_world_2d().direct_space_state.intersect_ray(query_bottomright)
+		if result_bottomright:
+			continue
+		
+		target = trial_target
+		
+		# get direction vector and set velocity
+		var direction = (target - position).normalized()
+		velocity = speed * direction
+		state = MOVING
+		
+		success = true
+		
+		$DebugTool.clear_drawables()
+		$DebugTool.add_line(line_start, line_end, Color.AZURE)
+		$DebugTool.add_line(line_start2, line_end2, Color.BLUE_VIOLET)
+		$DebugTool.add_line(line_start3, line_end3, Color.MAGENTA)
+		$DebugTool.add_line(line_start4, line_end4, Color.GREEN)
+		$DebugTool.add_point(target, Color.BLUE)
+
+	assert(success, "Couldn't find a valid path - check your maximum and minimum wander range")```
+
+Ok holy shit that's a lot of code wow. It's not all very important though. Basically, from each corner of our collision rectangle, perform a raycast towr. If none of these raycasts collide with terrain, we know that this path is clear and can start moving. Try this 1000 times until we find a valid path. DebugTool draws these raycasts visually to the screen for debugging:
+
+![image](https://user-images.githubusercontent.com/5073877/236107208-38ec5aa6-5d9f-4d8c-90bc-dee237bed3cf.png)
+![image](https://user-images.githubusercontent.com/5073877/236107346-0d7959bc-2e83-4cd6-a226-3aa7112dc86a.png)
+
+(The rectangle is the collision hitbox; the circle is the battle start hitbox)
+
+Then after we reach the destination, we start idling again until the timer tells us it's time to move once more. 
+
+And that's everything in the Overworld.
