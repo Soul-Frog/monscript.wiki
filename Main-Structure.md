@@ -4,7 +4,8 @@ Main has a list of scenes in a child node called Scene. Right now, there is an O
 
 `func _ready():
 	$Scenes.remove_child(battle_scene)
-	state = State.OVERWORLD`
+	state = State.OVERWORLD
+`
 
 Main is in charge is switching the active scene and, later, handling transitions between scenes. 
 
