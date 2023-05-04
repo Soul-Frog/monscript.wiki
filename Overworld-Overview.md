@@ -11,7 +11,6 @@ In the final game, when the player enters certain parts of the map, the game wil
 
 ![image](https://user-images.githubusercontent.com/5073877/236102630-e36f1f01-da5e-4b19-b4c5-6c7d075e029b.png)
 
-
 In the future, the Overworld.gd script will be responsible for handling transitions between Areas of the Overworld. Right now, it mostly just serves as a middleman, passing signals from Main down to Area (when handling battle results) and passing signals from Area back up to Main (for initiating a new battle).
 
 Here is literally the entire script:
@@ -33,6 +32,8 @@ func handle_battle_results(battle_end_condition):
 	
 	print("TODO - HANDLE BATTLE LOSS")
 ```
+
+### Area
 
 So, next we can look at what the Area script does. It's pretty straightforward:
 
@@ -57,6 +58,8 @@ func handle_battle_results(battle_end_condition):
 ```
 
 As you can see, Area doesn't really do anything by itself, except wait for signals from OverworldEncounters. 
+
+### Player
 
 The Player node is extremely simple. It represents a Player on the Overworld, and does NOT contain data such as what the player's team of mons is or other game data (that data is stored globally in autoload singletons, which I'll discuss later). It's strictly a representation of the player character in the Overworld. 
 
@@ -96,3 +99,9 @@ If we jump over to an OverworldEncounter node, you'll see the collisions are:
 ![image](https://user-images.githubusercontent.com/5073877/236104650-ee11318c-e7cd-411a-a91e-0133178de69c.png)
 
 So as expected, "What am I?" = an overworld encounter; "What do I collide with?" = world terrain.
+
+### OverworldMon
+
+OverworldMon is a bit more complex: 
+
+![image](https://user-images.githubusercontent.com/5073877/236104790-507629d0-c878-42e5-9ccf-61d8ccd1373a.png)
