@@ -293,7 +293,9 @@ It's the same basic formula - BlockType, then the name of the block, then a lamb
 For completion, here are some To-Blocks (which, unlike the Do-Block, returns something to be the target of the Do-Block):
 
 ```GDScript
-
+	Block.new(Block.Type.IF, "IfAlways", func(mon, friends, foes): 
+		return true
+		)
 ```
 
 And the most basic of If-Blocks, which just always returns true (remember, an If-Block is a conditional that determines if this line is run or not):
