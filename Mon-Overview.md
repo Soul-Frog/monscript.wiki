@@ -135,6 +135,7 @@ ScriptData stores information about the scripts used in battle. Every Mon has a 
 Throughout all the code below, there will be as_string() and _from_string() functions - these either return the script represented as a string, or parse a string into a script. 
 
 For example the current default script looks like this:
+
 ![image](https://user-images.githubusercontent.com/5073877/236654105-55e8891d-655e-4a5a-8945-24fe178228c3.png)
 ```
 START
