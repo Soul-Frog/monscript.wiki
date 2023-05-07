@@ -120,13 +120,24 @@ class Mon:
 A helper function is provided to make new mons:
 
 ```GDScript
-func createMon(mon_base, level):
-	assert(level >= MAX_LEVEL and level <= MIN_LEVEL, "Level outside of legal range.")
-	assert(mon_base != null, "mon_base is null.")
-	return Mon.new(mon_base, level)
+enum MonType
+{
+	NONE, MAGNETFROG, MAGNETFROGBLUE
+}
+
+func createMon(montype, level):
+	assert(montype != MonType.NONE)
+	
+	match montype:
+		MonType.MAGNETFROG:
+			return Mon.new(_MAGNETFROG_BASE, level)
+		MonType.MAGNETFROGBLUE:
+			return Mon.new(_MAGNETFROGBLUE_BASE, level)
+	
+	assert(false, "Missing case in createMon match statement!")
 ```
 
-Of course, right now this is no different than just doing Mon.new(mon_base, level), outside of some assertion checks. But there might be nice reasons to have it go through a function like this in the future regardless.
+This is a bit clunky but has to be done this way so that we have an enum representing mons, which can be used to set enemy mon formations for overworld encounters from the editor.
 
 ### ScriptData
 
