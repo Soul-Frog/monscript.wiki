@@ -166,7 +166,7 @@ class MonScript:
 	
 	func execute(mon, friends, foes, animator):
 		for line in lines:
-			if line.try_execute(mon, friends, foes, animator):
+			if await line.try_execute(mon, friends, foes, animator):
 				return
 	
 	func as_string():
@@ -229,7 +229,8 @@ class Line:
 			# get list of targets
 			var targets = toBlock.function.call(mon, friends, foes)
 			# perform the battle action
-			doBlock.function.call(mon, friends, foes, targets, animator)
+			await doBlock.function.call(mon, friends, foes, targets, animator)
+                        mon.alert_turn_over()
 		
 		# return if this line was executed, so script knows not to 
 		# attempt to execute other lines if this one took an action
@@ -294,7 +295,6 @@ A more complex attack block looks like this:
 		
 		# then apply the actual damage from this attack
 		mon.perform_attack(target)
-		mon.alert_turn_over()
 		),
 ```
 
