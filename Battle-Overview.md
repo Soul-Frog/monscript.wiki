@@ -167,4 +167,118 @@ func _create_and_setup_mon(base_mon, teamNode, pos):
 	new_mon.position = pos
 ```
 
-That looks like a lot. But basically, it just creates the mons passed in as the player_team and computer_team as BattleMons and 
+That looks like a lot. But basically, it just creates the mons passed in as the player_team and computer_team as BattleMons and initializes them. It also hooks up some required signals.
+
+When the timer goes off, we do a battle tick:
+
+```GDScript
+func _battle_tick():
+	assert(state == BATTLING) 	# make sure battle was set up properly
+	
+	# let everyone update/action
+	# mons already in action queue are waiting to take a turn and 
+	# don't need to recieve updates
+	for player_mon in $PlayerMons.get_children():
+		if not player_mon in action_queue:
+			player_mon.battle_tick()
+	for computer_mon in $ComputerMons.get_children():
+		if not computer_mon in action_queue:
+			computer_mon.battle_tick()
+	
+	# if no other mon is active, let the mon in front of queue take action
+	if not is_a_mon_taking_action and not action_queue.is_empty():
+		var active_mon = action_queue.front()
+		is_a_mon_taking_action = true
+		
+		# get living player mons
+		var player_mons = []
+		for m in $PlayerMons.get_children():
+			if not m.is_defeated():
+				player_mons.append(m)
+		
+		# get living computer mons
+		var computer_mons = []
+		for m in $ComputerMons.get_children():
+			if not m.is_defeated():
+				computer_mons.append(m)
+		
+		var friends = player_mons if active_mon in player_mons else computer_mons
+		var foes = computer_mons if active_mon in player_mons else player_mons
+		active_mon.take_action(friends, foes, $Animator)
+```
+
+This does a battle_tick for every mon not already queued to take a turn, then, if no mon is taking an action, goes ahead and lets the mon at the front of the queue take a turn.
+
+When a mon completes their turn;
+
+```GDScript
+func _on_mon_action_completed():
+	assert(is_a_mon_taking_action)
+	action_queue.remove_at(0)
+	is_a_mon_taking_action = false
+```
+
+We remove them from the action queue and set the is_mon_taking_action flag to false, so that another mon can go.
+
+When a mon is defeated in battle, it emits a zero_health signal which we can catch here:
+
+```GDScript
+func _on_mon_zero_health(mon):
+	assert(state == BATTLING)
+	# increment xp earned from battle if this was a computer mon
+	# min exp earn is 1; so level 0 mons still provide 1 xp
+	if mon in $ComputerMons.get_children():
+		battle_result.xp_earned += max(mon.base_mon.level, 1) 
+	# hide this mon to 'remove' it from the scene
+	# removing from scene here with something like queue_free would cause errors
+	mon.visible = false
+	
+	# remove this mon from the action queue if needed
+	for i in range(0, action_queue.size()):
+		if action_queue[i] == mon:
+			action_queue.remove_at(i)
+			break
+	
+	# a mon was defeated, so is the battle now over?
+	_check_battle_end_condition()
+
+# Checks if the battle is over and signals if that is the case
+func _check_battle_end_condition():
+	var player_mons_alive = _are_any_player_mons_alive()
+	var computer_mons_alive = _are_any_computer_mons_alive()
+	
+	if player_mons_alive and not computer_mons_alive:
+		state = FINISHED
+		battle_result.end_condition = Global.BattleEndCondition.WIN
+		emit_signal("battle_ended", battle_result)
+	elif not player_mons_alive and computer_mons_alive:
+		state = FINISHED
+		battle_result.end_condition = Global.BattleEndCondition.LOSE
+		emit_signal("battle_ended", battle_result)
+	elif not player_mons_alive and not computer_mons_alive:
+		state = FINISHED
+		battle_result.end_condition = Global.BattleEndCondition.WIN
+		emit_signal("battle_ended", battle_result) # tie also counts as a win
+```
+
+So when a mon reaches 0 health, we check if the battle is over, and if so, we emit a signal which Main catches to transition the game back to the Overworld Scene. We also update a BattleResults object so we can respond to the battle's results properly by granting XP and either handling the player's victory or loss.
+
+For completeness here is the BattleResult, which is just a data struct.
+
+```GDScript
+class BattleResult:
+	var end_condition
+	var xp_earned
+	
+	func _init():
+		end_condition = Global.BattleEndCondition.NONE
+		xp_earned = 0
+```
+
+And that's all!
+
+- Timer triggers battle_tick in Battle which does battle_ticks in BattleMons
+- BattleMons signal when their AP reaches 100 in battle_tick
+- Battle allows the mon at the front of the queue to take their turn.
+- AP continues to accumulate in other BattleMons while the active mon takes their turn (usually animations are playing for awhile)
+- Then if a mon was defeated, we check if the battle ended.
